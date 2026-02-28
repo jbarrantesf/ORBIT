@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>El Ahorcado - NexAI Solutions</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #e2e8f0;
+        }
+        .container {
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            max-width: 600px;
+            width: 90%;
+        }
+        h1 {
+            text-align: center;
+            color: #f472b6;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(244, 114, 182, 0.5);
+        }
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 30px;
+        }
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+        .hangman {
+            font-size: 4rem;
+            line-height: 1;
+            text-align: center;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .word-display {
+            font-size: 3rem;
+            letter-spacing: 15px;
+            text-align: center;
+            color: #34d399;
+            font-weight: bold;
+            min-height: 60px;
+        }
+        .message {
+            text-align: center;
+            font-size: 1.2rem;
+            min-height: 30px;
+        }
+        .message.win { color: #34d399; }
+        .message.lose { color: #f87171; }
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 8px;
+            max-width: 500px;
+        }
+        .key {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 12px;
+            background: #3b82f6;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .key:hover:not(:disabled) {
+            background: #60a5fa;
+            transform: scale(1.05);
+        }
+        .key:disabled {
+            background: #475569;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+        .key.correct {
+            background: #10b981;
+        }
+        .key.wrong {
+            background: #ef4444;
+        }
+        .reset-btn {
+            margin-top: 20px;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: linear-gradient(135deg, #ec4899, #f472b6);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .reset-btn:hover {
+            transform: scale(1.05);
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 El Ahorcado</h1>
+        <p class="subtitle">Generado por ORBIT - NexAI Solutions CR</p>
+        
+        <div class="game-area">
+            <div class="hangman" id="hangman">🎪</div>
+            <div class="word-display" id="word">_ _ _ _ _</div>
+            <div class="message" id="message">Adivina la palabra letra por letra</div>
+            <div class="keyboard" id="keyboard"></div>
+            <button class="reset-btn" onclick="resetGame()">🔄 Nueva Partida</button>
+        </div>
+        
+        <div class="footer">
+            🛰️ ORBIT Assistant | Demo Mission Board
+        </div>
+    </div>
+
+    <script>
+        const words = ['CODIGO', 'AGENTE', 'MISION', 'ORBIT', 'DEPLOY', 'NEXAI', 'GPT', 'CLAVE'];
+        const hangmanStages = ['🎪', '😊', '😐', '😰', '😱', '💀', '👻'];
+        
+        let currentWord = '';
+        let guessedLetters = [];
+        let wrongAttempts = 0;
+        let gameOver = false;
+        
+        function initGame() {
+            currentWord = words[Math.floor(Math.random() * words.length)];
+            guessedLetters = [];
+            wrongAttempts = 0;
+            gameOver = false;
+            
+            document.getElementById('message').textContent = 'Adivina la palabra letra por letra';
+            document.getElementById('message').className = 'message';
+            
+            createKeyboard();
+            updateDisplay();
+        }
+        
+        function createKeyboard() {
+            const keyboard = document.getElementById('keyboard');
+            keyboard.innerHTML = '';
+            
+            for (let i = 65; i <= 90; i++) {
+                const letter = String.fromCharCode(i);
+                const key = document.createElement('button');
+                key.className = 'key';
+                key.textContent = letter;
+                key.onclick = () => guessLetter(letter, key);
+                keyboard.appendChild(key);
+            }
+        }
+        
+        function updateDisplay() {
+            const display = currentWord
+                .split('')
+                .map(letter => guessedLetters.includes(letter) ? letter : '_')
+                .join(' ');
+            
+            document.getElementById('word').textContent = display;
+            document.getElementById('hangman').textContent = hangmanStages[wrongAttempts] || '💀';
+            
+            if (!display.includes('_')) {
+                gameOver = true;
+                document.getElementById('message').textContent = '🎉 ¡GANASTE! Pura Vida Mae!';
+                document.getElementById('message').className = 'message win';
+                disableAllKeys();
+            } else if (wrongAttempts >= 6) {
+                gameOver = true;
+                document.getElementById('message').textContent = `💀 ¡Perdiste! La palabra era: ${currentWord}`;
+                document.getElementById('message').className = 'message lose';
+                disableAllKeys();
+            }
+        }
+        
+        function guessLetter(letter, keyElement) {
+            if (gameOver || keyElement.disabled) return;
+            
+            keyElement.disabled = true;
+            
+            if (currentWord.includes(letter)) {
+                guessedLetters.push(letter);
+                keyElement.classList.add('correct');
+            } else {
+                wrongAttempts++;
+                keyElement.classList.add('wrong');
+            }
+            
+            updateDisplay();
+        }
+        
+        function disableAllKeys() {
+            document.querySelectorAll('.key').forEach(key => key.disabled = true);
+        }
+        
+        function resetGame() {
+            initGame();
+        }
+        
+        // Iniciar juego al cargar
+        initGame();
+    </script>
+</body>
+</html>
